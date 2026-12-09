@@ -48,6 +48,8 @@ export default {
             // were rebuilt over all monitors on every beat (thousands of monitors = hot loop)
             lastHeartbeatList: {},
             statusList: {},
+            customStateList: [],
+            customStatesLoaded: false,
             // Non-reactive copy used by the dashboard counters, so a beat does not force
             // an O(monitors) recount; the counters refresh at most once per second
             lastBeatRaw: markRaw({}),
@@ -184,6 +186,10 @@ export default {
                 this.assignMonitorUrlParser(data);
                 this.monitorList = data;
                 this.monitorListLoaded = true;
+
+                if (!this.customStatesLoaded) {
+                    this.loadCustomStates();
+                }
 
                 // Tell the server the list is painted, so it sends the heavier heartbeat and
                 // stats payloads only now (not before the first render). The loading bar is
@@ -485,6 +491,19 @@ export default {
         },
 
         /**
+         * Load the custom state definitions used to render heartbeats
+         * @returns {void}
+         */
+        loadCustomStates() {
+            socket.emit("getCustomStates", (res) => {
+                if (res.ok) {
+                    this.customStateList = res.customStates;
+                    this.customStatesLoaded = true;
+                }
+            });
+        },
+
+        /**
          * Get list of monitors
          * @param {socketCB} callback Callback for socket response
          * @returns {void}
@@ -637,6 +656,8 @@ export default {
             this.heartbeatVersionThrottle.cancel();
             this.heartbeatHistoryRequested = new Set();
             this.monitorListLoaded = false;
+            this.customStateList = [];
+            this.customStatesLoaded = false;
             this.$root.dashboardLoadProgress = 0;
         },
 
@@ -705,6 +726,18 @@ export default {
     },
 
     computed: {
+        /**
+         * Custom state definitions keyed by id
+         * @returns {Record<number, object>} Map of id to state
+         */
+        customStateMap() {
+            const map = {};
+            for (const state of this.customStateList) {
+                map[state.id] = state;
+            }
+            return map;
+        },
+
         usernameFirstChar() {
             if (typeof this.username == "string" && this.username.length >= 1) {
                 return this.username.charAt(0).toUpperCase();

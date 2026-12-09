@@ -1,9 +1,10 @@
 <template>
-    <span :class="className" :title="title">{{ uptime }}</span>
+    <span :class="className" :style="customStyle" :title="title">{{ uptime }}</span>
 </template>
 
 <script>
 import { DOWN, MAINTENANCE, PENDING, UP } from "../util.ts";
+import { resolveDisplay, beatStateFields } from "../custom-state";
 
 export default {
     props: {
@@ -75,15 +76,38 @@ export default {
             };
         },
 
+        /**
+         * Color and label of the last beat's custom state, if any
+         * @returns {{color: string, label: string}|null} Display info or null
+         */
+        customDisplay() {
+            const beat = this.lastHeartBeat;
+            const { id, value } = beatStateFields(beat);
+            if (!id) {
+                return null;
+            }
+            return resolveDisplay(this.$root.customStateMap[id], beat.status, value);
+        },
+
+        customStyle() {
+            if (this.pill && this.customDisplay) {
+                return { backgroundColor: this.customDisplay.color, color: "#fff" };
+            }
+            return null;
+        },
+
         className() {
             if (this.pill) {
-                return `badge rounded-pill bg-${this.color}`;
+                return this.customDisplay ? "badge rounded-pill" : `badge rounded-pill bg-${this.color}`;
             }
 
             return "";
         },
 
         title() {
+            if (this.customDisplay) {
+                return this.customDisplay.label;
+            }
             if (this.type === "1y") {
                 return this.$t("years", 1);
             }

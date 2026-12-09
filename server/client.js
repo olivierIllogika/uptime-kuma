@@ -77,7 +77,7 @@ async function sendHeartbeatLists(socket, monitorIDs) {
         const placeholders = chunk.map(() => "?").join(",");
         const rows = await R.getAll(
             `
-            SELECT h.id, h.monitor_id, h.status, h.msg, h.time, h.ping, h.important, h.duration, h.down_count, h.retries
+            SELECT h.id, h.monitor_id, h.status, h.msg, h.time, h.ping, h.important, h.duration, h.down_count, h.retries, h.custom_state_id, h.state_value, h.state_level
             FROM heartbeat h
             JOIN (
                 SELECT monitor_id, MAX(id) AS max_id
@@ -104,7 +104,7 @@ async function sendHeartbeatLists(socket, monitorIDs) {
 async function getHeartbeatHistory(monitorID) {
     const list = await R.getAll(
         `
-        SELECT id, monitor_id, status, msg, time, ping, important, duration, down_count, retries
+        SELECT id, monitor_id, status, msg, time, ping, important, duration, down_count, retries, custom_state_id, state_value, state_level
         FROM heartbeat
         WHERE monitor_id = ?
         ORDER BY time DESC

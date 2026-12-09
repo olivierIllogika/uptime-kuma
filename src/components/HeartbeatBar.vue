@@ -42,6 +42,7 @@
 import { claimHeartbeatHistory, releaseHeartbeatHistory, shouldRequestHistory } from "../heartbeat-history";
 import dayjs from "dayjs";
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
+import { resolveDisplay, beatStateFields } from "../custom-state";
 import Tooltip from "./Tooltip.vue";
 
 export default {
@@ -453,7 +454,27 @@ export default {
             }
 
             // Show timestamp for all beats (both individual and aggregated)
-            return `${this.$root.datetime(beat.time)}${beat.msg ? ` - ${beat.msg}` : ""}`;
+            const custom = this.getBeatCustomDisplay(beat);
+            let stateText = "";
+            if (custom) {
+                const { id, value } = beatStateFields(beat);
+                const unit = this.$root.customStateMap[id]?.unit || "";
+                stateText = ` [${custom.label}${value != null ? ` ${value}${unit}` : ""}]`;
+            }
+            return `${this.$root.datetime(beat.time)}${stateText}${beat.msg ? ` - ${beat.msg}` : ""}`;
+        },
+
+        /**
+         * Resolve the custom state color and label of a beat, if it carries one
+         * @param {object} beat Beat object
+         * @returns {{color: string, label: string}|null} Display info or null
+         */
+        getBeatCustomDisplay(beat) {
+            const { id, value } = beatStateFields(beat);
+            if (!id) {
+                return null;
+            }
+            return resolveDisplay(this.$root.customStateMap[id], Number(beat.status), value);
         },
 
         /**
@@ -688,6 +709,11 @@ export default {
             }
 
             const status = Number(beat.status);
+
+            const custom = this.getBeatCustomDisplay(beat);
+            if (custom) {
+                return custom.color;
+            }
 
             if (status === DOWN) {
                 return colors.down;

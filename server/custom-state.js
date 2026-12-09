@@ -3,50 +3,15 @@
  * A state never changes heartbeat.status.
  */
 
+const {
+    MAX_THRESHOLDS,
+    normalizeThresholds,
+    evaluateThreshold,
+    resolveDisplay,
+    stateChanged,
+} = require("../src/custom-state");
+
 const SLUG_REGEX = /^[a-z0-9_-]{1,32}$/;
-const MAX_THRESHOLDS = 10;
-
-/**
- * Normalise and validate thresholds, sorted ascending by gte
- * @param {any} thresholds Raw thresholds array
- * @returns {object[]} Sorted thresholds
- * @throws {Error} When invalid
- */
-function normalizeThresholds(thresholds) {
-    if (thresholds == null) {
-        return [];
-    }
-    if (!Array.isArray(thresholds) || thresholds.length > MAX_THRESHOLDS) {
-        throw new Error(`thresholds must be an array of at most ${MAX_THRESHOLDS} items`);
-    }
-    const seen = new Set();
-    for (const t of thresholds) {
-        if (!t || typeof t.gte !== "number" || !Number.isFinite(t.gte)) {
-            throw new Error("each threshold needs a numeric gte");
-        }
-        if (seen.has(t.gte)) {
-            throw new Error("duplicate threshold gte");
-        }
-        seen.add(t.gte);
-    }
-    return [...thresholds].sort((a, b) => a.gte - b.gte);
-}
-
-/**
- * Find the highest matching threshold level
- * @param {object[]} thresholds Thresholds (any order)
- * @param {number} value Metric value
- * @returns {{level: number|null, threshold: object|null}} Level is the index in ascending order
- */
-function evaluateThreshold(thresholds, value) {
-    const sorted = normalizeThresholds(thresholds);
-    for (let i = sorted.length - 1; i >= 0; i--) {
-        if (value >= sorted[i].gte) {
-            return { level: i, threshold: sorted[i] };
-        }
-    }
-    return { level: null, threshold: null };
-}
 
 /**
  * Validate a push request against a state and compute what to store on the heartbeat
@@ -72,48 +37,6 @@ function resolvePush(state, status, rawValue) {
     }
     const { level } = evaluateThreshold(state.thresholds, value);
     return { customStateId: state.id, stateValue: value, stateLevel: level };
-}
-
-/**
- * Display info for a beat: color and label from its state, or null for the default status look
- * @param {object|null} state Plain state
- * @param {number} status Heartbeat status
- * @param {number|null} value Metric value
- * @returns {{color: string, label: string}|null} Display info
- */
-function resolveDisplay(state, status, value) {
-    if (!state) {
-        return null;
-    }
-    if (state.kind === "metric" && value != null) {
-        const { threshold } = evaluateThreshold(state.thresholds, value);
-        return {
-            color: threshold?.color || state.color,
-            label: threshold?.label || state.label,
-        };
-    }
-    return {
-        color: status === 0 && state.colorDown ? state.colorDown : state.color,
-        label: state.label,
-    };
-}
-
-/**
- * Compare previous and current beat state fields
- * @param {object|null} prev Previous beat {customStateId, stateLevel}
- * @param {object} cur Current beat {customStateId, stateLevel}
- * @returns {boolean} True if the state (or metric level) changed
- */
-function stateChanged(prev, cur) {
-    const prevId = prev?.customStateId ?? null;
-    const curId = cur?.customStateId ?? null;
-    if (prevId !== curId) {
-        return true;
-    }
-    if (curId === null) {
-        return false;
-    }
-    return (prev?.stateLevel ?? null) !== (cur?.stateLevel ?? null);
 }
 
 /**
