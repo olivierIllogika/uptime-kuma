@@ -40,6 +40,9 @@ class Heartbeat extends BeanModel {
             duration: this._duration,
             retries: this._retries,
             response: this._response,
+            customStateId: this._customStateId ?? null,
+            stateValue: this._stateValue ?? null,
+            stateLevel: this._stateLevel ?? null,
         };
     }
 
@@ -59,6 +62,9 @@ class Heartbeat extends BeanModel {
             duration: this._duration,
             retries: this._retries,
             response: opts?.decodeResponse ? await Heartbeat.decodeResponseValue(this._response) : undefined,
+            customStateId: this._customStateId ?? null,
+            stateValue: this._stateValue ?? null,
+            stateLevel: this._stateLevel ?? null,
         };
     }
 

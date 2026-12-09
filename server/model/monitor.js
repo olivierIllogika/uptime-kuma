@@ -46,6 +46,7 @@ const { Proxy } = require("../proxy");
 const { demoMode } = require("../config");
 const version = require("../../package.json").version;
 const apicache = require("../utils/response-cache");
+const CustomState = require("../custom-state");
 const { UptimeKumaServer } = require("../uptime-kuma-server");
 const { DockerHost } = require("../docker");
 const crypto = require("crypto");
@@ -1545,9 +1546,30 @@ class Monitor extends BeanModel {
                 text = "🔴 Down";
             }
 
+            // Append the custom state label (and metric value) when the beat carries one
+            let customStateInfo = null;
+            if (bean.custom_state_id) {
+                const stateBean = await R.findOne("custom_state", " id = ? ", [bean.custom_state_id]);
+                if (stateBean) {
+                    const state = stateBean.toJSON();
+                    const display = CustomState.resolveDisplay(state, bean.status, bean.state_value);
+                    const value = bean.state_value != null ? ` ${bean.state_value}${state.unit || ""}` : "";
+                    text += ` | ${display.label}${value}`;
+                    customStateInfo = {
+                        slug: state.slug,
+                        label: display.label,
+                        value: bean.state_value ?? null,
+                        unit: state.unit,
+                    };
+                }
+            }
+
             let msg = `[${monitor.name}] [${text}] ${bean.msg}`;
 
             const heartbeatJSON = await bean.toJSONAsync({ decodeResponse: true });
+            if (customStateInfo) {
+                heartbeatJSON["customState"] = customStateInfo;
+            }
             const monitorData = [{ id: monitor.id, active: monitor.active, name: monitor.name }];
             const preloadData = await Monitor.preparePreloadData(monitorData);
             // Prevent if the msg is undefined, notifications such as Discord cannot send out.

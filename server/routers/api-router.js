@@ -13,6 +13,7 @@ const { Prometheus } = require("../prometheus");
 const { UptimeCalculator } = require("../uptime-calculator");
 const { MonitorStats } = require("../monitor-stats");
 const { Settings } = require("../settings");
+const CustomState = require("../custom-state");
 const { requireApiKey, readApiKey } = require("../auth");
 const { getSessionFromHeaders } = require("../better-auth");
 const { z } = require("zod");
@@ -396,6 +397,15 @@ router.all("/api/push/:pushToken", async (request, response) => {
 
         const previousHeartbeat = await Monitor.getPreviousHeartbeat(monitor.id);
 
+        // Optional custom state overlay (never changes the status)
+        let customStateBean = null;
+        if (request.query.state) {
+            customStateBean = await R.findOne("custom_state", " slug = ? ", [String(request.query.state)]);
+            if (!customStateBean) {
+                throw new Error("Unknown or inactive custom state.");
+            }
+        }
+
         let isFirstBeat = true;
 
         let bean = R.dispense("heartbeat");
@@ -423,8 +433,27 @@ router.all("/api/push/:pushToken", async (request, response) => {
                 isExplicitDown
             );
         }
+
+        let customState = null;
+        if (customStateBean) {
+            customState = customStateBean.toJSON();
+            const resolved = CustomState.resolvePush(customState, bean.status, request.query.value);
+            bean.custom_state_id = resolved.customStateId;
+            bean.state_value = resolved.stateValue;
+            bean.state_level = resolved.stateLevel;
+        }
+        const prevStateFields = {
+            customStateId: previousHeartbeat?.custom_state_id ?? null,
+            stateLevel: previousHeartbeat?.state_level ?? null,
+        };
+        const curStateFields = {
+            customStateId: bean.custom_state_id ?? null,
+            stateLevel: bean.state_level ?? null,
+        };
+        const customStateChanged = CustomState.stateChanged(prevStateFields, curStateFields);
+
         // If the status doesn't change through this dont save if too young
-        if (previousHeartbeat && bean.status === previousHeartbeat.status) {
+        if (previousHeartbeat && bean.status === previousHeartbeat.status && !customStateChanged) {
             const nextHeartbeatTime = server.monitorList[monitor.id]?.nextHeartbeatTime;
             const nextHeartbeatMillis = dayjs(nextHeartbeatTime).valueOf();
             const intervalStartMillis = nextHeartbeatMillis - monitor.interval * 1000;
@@ -459,9 +488,25 @@ router.all("/api/push/:pushToken", async (request, response) => {
         log.debug("router", "PreviousStatus: " + previousHeartbeat?.status);
         log.debug("router", "Current Status: " + bean.status);
 
-        bean.important = Monitor.isImportantBeat(isFirstBeat, previousHeartbeat?.status, bean.status);
+        bean.important =
+            Monitor.isImportantBeat(isFirstBeat, previousHeartbeat?.status, bean.status) || customStateChanged;
 
-        if (Monitor.isImportantForNotification(isFirstBeat, previousHeartbeat?.status, bean.status)) {
+        // State-driven notifications are suppressed under maintenance, like status ones
+        let prevStateBean = null;
+        let prevCustomState = null;
+        if (customStateChanged && prevStateFields.customStateId !== null) {
+            prevStateBean = await R.findOne("custom_state", " id = ? ", [prevStateFields.customStateId]);
+            prevCustomState = prevStateBean ? prevStateBean.toJSON() : null;
+        }
+        const stateNotify =
+            customStateChanged &&
+            bean.status !== MAINTENANCE &&
+            CustomState.stateNotifies(prevCustomState, prevStateFields, customState, curStateFields);
+
+        if (
+            Monitor.isImportantForNotification(isFirstBeat, previousHeartbeat?.status, bean.status) ||
+            stateNotify
+        ) {
             // Reset down count
             bean.downCount = 0;
 
