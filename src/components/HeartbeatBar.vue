@@ -42,7 +42,7 @@
 import { claimHeartbeatHistory, releaseHeartbeatHistory, shouldRequestHistory } from "../heartbeat-history";
 import dayjs from "dayjs";
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
-import { resolveDisplay, beatStateFields } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state";
 import Tooltip from "./Tooltip.vue";
 
 export default {
@@ -455,12 +455,7 @@ export default {
 
             // Show timestamp for all beats (both individual and aggregated)
             const custom = this.getBeatCustomDisplay(beat);
-            let stateText = "";
-            if (custom) {
-                const { id, value } = beatStateFields(beat);
-                const unit = this.$root.customStateMap[id]?.unit || "";
-                stateText = ` [${custom.label}${value != null ? ` ${value}${unit}` : ""}]`;
-            }
+            const stateText = custom ? ` [${custom.label}${custom.valueText ? ` ${custom.valueText}` : ""}]` : "";
             return `${this.$root.datetime(beat.time)}${stateText}${beat.msg ? ` - ${beat.msg}` : ""}`;
         },
 
@@ -470,11 +465,7 @@ export default {
          * @returns {{color: string, label: string}|null} Display info or null
          */
         getBeatCustomDisplay(beat) {
-            const { id, value } = beatStateFields(beat);
-            if (!id) {
-                return null;
-            }
-            return resolveDisplay(this.$root.customStateMap[id], Number(beat.status), value);
+            return beatCustomDisplay(beat, this.$root.customStateMap);
         },
 
         /**

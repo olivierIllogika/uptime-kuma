@@ -4,7 +4,7 @@
 
 <script>
 import { DOWN, MAINTENANCE, PENDING, UP } from "../util.ts";
-import { resolveDisplay, beatStateFields } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state";
 
 export default {
     props: {
@@ -81,12 +81,7 @@ export default {
          * @returns {{color: string, label: string}|null} Display info or null
          */
         customDisplay() {
-            const beat = this.lastHeartBeat;
-            const { id, value } = beatStateFields(beat);
-            if (!id) {
-                return null;
-            }
-            return resolveDisplay(this.$root.customStateMap[id], beat.status, value);
+            return beatCustomDisplay(this.lastHeartBeat, this.$root.customStateMap);
         },
 
         customStyle() {

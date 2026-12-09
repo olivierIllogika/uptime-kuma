@@ -1,6 +1,7 @@
 const { BeanModel } = require("redbean-node/dist/bean-model");
 const zlib = require("node:zlib");
 const { promisify } = require("node:util");
+const { resolveDisplay } = require("../../src/custom-state");
 const brotliDecompress = promisify(zlib.brotliDecompress);
 
 /**
@@ -14,15 +15,25 @@ class Heartbeat extends BeanModel {
     /**
      * Return an object that ready to parse to JSON for public
      * Only show necessary data to public
+     * @param {Record<number, object>|null} stateById Custom state definitions keyed by id
      * @returns {object} Object ready to parse
      */
-    toPublicJSON() {
-        return {
+    toPublicJSON(stateById = null) {
+        const json = {
             status: this.status,
             time: this.time,
             msg: "", // Hide for public
             ping: this.ping,
         };
+
+        // Only the resolved color and label are public, never the raw metric value
+        const state = this.custom_state_id && stateById ? stateById[this.custom_state_id] : null;
+        const display = resolveDisplay(state, this.status, this.state_value);
+        if (display) {
+            json.stateColor = display.color;
+            json.stateLabel = display.label;
+        }
+        return json;
     }
 
     /**

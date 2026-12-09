@@ -137,3 +137,41 @@ export function beatStateFields(beat: any): { id: number | null; value: number |
         value: beat.stateValue ?? beat.state_value ?? null,
     };
 }
+
+export interface BeatCustomDisplay {
+    color: string;
+    label: string;
+    /** Metric value with unit, e.g. "95%". Empty for flags and for public beats (value stays private). */
+    valueText: string;
+}
+
+/**
+ * Resolve how a beat should look because of its custom state, for the dashboard and public status pages.
+ * Public beats arrive pre-resolved by the server (stateColor/stateLabel, no raw value);
+ * dashboard beats carry a state id that is looked up in the definitions map.
+ * @param beat Heartbeat object (live camelCase or raw row)
+ * @param stateMap Custom state definitions keyed by id
+ * @returns Display info, or null when the beat has no state
+ */
+export function beatCustomDisplay(
+    beat: any,
+    stateMap: Record<number, CustomStateDef> | null | undefined
+): BeatCustomDisplay | null {
+    if (!beat || typeof beat !== "object") {
+        return null;
+    }
+    if (beat.stateColor && beat.stateLabel) {
+        return { color: beat.stateColor, label: beat.stateLabel, valueText: "" };
+    }
+    const { id, value } = beatStateFields(beat);
+    const state = id ? stateMap?.[id] : null;
+    const display = resolveDisplay(state, Number(beat.status), value);
+    if (!state || !display) {
+        return null;
+    }
+    return {
+        color: display.color,
+        label: display.label,
+        valueText: value != null ? `${value}${state.unit || ""}` : "",
+    };
+}

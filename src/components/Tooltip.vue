@@ -27,7 +27,7 @@
 
 <script>
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
-import { resolveDisplay, beatStateFields } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state";
 
 export default {
     name: "Tooltip",
@@ -110,17 +110,14 @@ export default {
          * @returns {{text: string, color: string}|null} State info or null
          */
         stateInfo() {
-            const { id, value } = beatStateFields(this.content);
-            if (!id) {
-                return null;
-            }
-            const state = this.$root.customStateMap[id];
-            const display = resolveDisplay(state, Number(this.content.status), value);
+            const display = beatCustomDisplay(this.content, this.$root.customStateMap);
             if (!display) {
                 return null;
             }
-            const valueText = value != null ? ` ${value}${state.unit || ""}` : "";
-            return { text: `${display.label}${valueText}`, color: display.color };
+            return {
+                text: display.valueText ? `${display.label} ${display.valueText}` : display.label,
+                color: display.color,
+            };
         },
 
         timeText() {

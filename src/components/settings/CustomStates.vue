@@ -219,7 +219,7 @@ function emptyForm() {
         label: "",
         kind: "flag",
         color: "#ffd400",
-        colorDown: null,
+        colorDown: "#ff8800", // only saved when the "color when down" box is ticked
         notify: false,
         allowedStatuses: null,
         unit: "",
