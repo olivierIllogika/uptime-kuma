@@ -73,3 +73,41 @@ describe("custom-state notify matrix", () => {
         assert.strictEqual(cs.stateNotifies(metric, beat(2, 1), null, beat(null)), true); // cleared
     });
 });
+
+describe("custom-state validateDefinition", () => {
+    const ok = { slug: "partial", label: "Partial", kind: "flag", color: "#ffd400", notify: true };
+    test("maps a valid flag to columns", () => {
+        const c = cs.validateDefinition(ok);
+        assert.strictEqual(c.slug, "partial");
+        assert.strictEqual(c.notify, true);
+        assert.strictEqual(c.thresholds, null);
+        assert.strictEqual(c.active, true);
+    });
+    test("maps a metric, sorting thresholds", () => {
+        const c = cs.validateDefinition({
+            ...ok,
+            kind: "metric",
+            unit: "%",
+            thresholds: [
+                { gte: 90, color: "#f00" },
+                { gte: 75, color: "#fa0" },
+            ],
+        });
+        assert.deepStrictEqual(
+            JSON.parse(c.thresholds).map((t) => t.gte),
+            [75, 90]
+        );
+        assert.strictEqual(c.unit, "%");
+    });
+    test("rejects bad input", () => {
+        assert.throws(() => cs.validateDefinition(null));
+        assert.throws(() => cs.validateDefinition({ ...ok, slug: "Bad Slug" }));
+        assert.throws(() => cs.validateDefinition({ ...ok, label: "  " }));
+        assert.throws(() => cs.validateDefinition({ ...ok, kind: "other" }));
+        assert.throws(() => cs.validateDefinition({ ...ok, color: "red" }));
+        assert.throws(() => cs.validateDefinition({ ...ok, allowedStatuses: [9] }));
+        assert.throws(() =>
+            cs.validateDefinition({ ...ok, kind: "metric", thresholds: [{ gte: 1, color: "nope" }] })
+        );
+    });
+});
