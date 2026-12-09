@@ -13,6 +13,9 @@
                     <div class="tooltip-status" :class="statusClass">
                         {{ statusText }}
                     </div>
+                    <div v-if="stateInfo" class="tooltip-state" :style="{ color: stateInfo.color }">
+                        {{ stateInfo.text }}
+                    </div>
                     <div class="tooltip-time">{{ timeText }}</div>
                     <div v-if="content?.msg" class="tooltip-message">{{ content.msg }}</div>
                 </slot>
@@ -24,6 +27,7 @@
 
 <script>
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
+import { resolveDisplay, beatStateFields } from "../custom-state";
 
 export default {
     name: "Tooltip",
@@ -101,6 +105,24 @@ export default {
             }
         },
 
+        /**
+         * Custom state line (label and metric value) of the beat, if it carries one
+         * @returns {{text: string, color: string}|null} State info or null
+         */
+        stateInfo() {
+            const { id, value } = beatStateFields(this.content);
+            if (!id) {
+                return null;
+            }
+            const state = this.$root.customStateMap[id];
+            const display = resolveDisplay(state, Number(this.content.status), value);
+            if (!display) {
+                return null;
+            }
+            const valueText = value != null ? ` ${value}${state.unit || ""}` : "";
+            return { text: `${display.label}${valueText}`, color: display.color };
+        },
+
         timeText() {
             if (!this.content || this.content === 0) {
                 return "";
@@ -113,6 +135,11 @@ export default {
 
 <style lang="scss" scoped>
 @import "../assets/vars.scss";
+
+.tooltip-state {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
 
 .tooltip-wrapper {
     position: fixed;
