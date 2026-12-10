@@ -26,6 +26,7 @@ import General from "./components/settings/General.vue";
 const Notifications = () => import("./components/settings/Notifications.vue");
 import ReverseProxy from "./components/settings/ReverseProxy.vue";
 import Tags from "./components/settings/Tags.vue";
+import CustomStates from "./components/settings/CustomStates.vue";
 import MonitorHistory from "./components/settings/MonitorHistory.vue";
 const Security = () => import("./components/settings/Security.vue");
 import Proxies from "./components/settings/Proxies.vue";
@@ -106,6 +107,10 @@ const routes = [
                             {
                                 path: "tags",
                                 component: Tags,
+                            },
+                            {
+                                path: "custom-states",
+                                component: CustomStates,
                             },
                             {
                                 path: "monitor-history",

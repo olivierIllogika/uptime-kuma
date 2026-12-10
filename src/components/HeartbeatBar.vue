@@ -41,6 +41,7 @@
 <script>
 import dayjs from "dayjs";
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
+import { beatCustomDisplay } from "../custom-state";
 import Tooltip from "./Tooltip.vue";
 
 export default {
@@ -408,7 +409,18 @@ export default {
             }
 
             // Show timestamp for all beats (both individual and aggregated)
-            return `${this.$root.datetime(beat.time)}${beat.msg ? ` - ${beat.msg}` : ""}`;
+            const custom = this.getBeatCustomDisplay(beat);
+            const stateText = custom ? ` [${custom.label}${custom.valueText ? ` ${custom.valueText}` : ""}]` : "";
+            return `${this.$root.datetime(beat.time)}${stateText}${beat.msg ? ` - ${beat.msg}` : ""}`;
+        },
+
+        /**
+         * Resolve the custom state color and label of a beat, if it carries one
+         * @param {object} beat Beat object
+         * @returns {{color: string, label: string}|null} Display info or null
+         */
+        getBeatCustomDisplay(beat) {
+            return beatCustomDisplay(beat, this.$root.customStateMap);
         },
 
         /**
@@ -643,6 +655,11 @@ export default {
             }
 
             const status = Number(beat.status);
+
+            const custom = this.getBeatCustomDisplay(beat);
+            if (custom) {
+                return custom.color;
+            }
 
             if (status === DOWN) {
                 return colors.down;

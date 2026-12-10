@@ -100,6 +100,9 @@ export default {
                 tags: {
                     title: this.$t("Tags"),
                 },
+                "custom-states": {
+                    title: this.$t("Custom States"),
+                },
                 "monitor-history": {
                     title: this.$t("Monitor History"),
                 },

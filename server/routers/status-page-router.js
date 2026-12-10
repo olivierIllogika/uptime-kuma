@@ -82,6 +82,11 @@ router.get("/api/status-page/heartbeat/:slug", cache("1 minutes"), async (reques
             [statusPageID]
         );
 
+        const stateById = {};
+        for (const bean of await R.findAll("custom_state")) {
+            stateById[bean.id] = bean.toJSON();
+        }
+
         for (let monitorID of monitorIDList) {
             let list = await R.getAll(
                 `
@@ -94,7 +99,7 @@ router.get("/api/status-page/heartbeat/:slug", cache("1 minutes"), async (reques
             );
 
             list = R.convertToBeans("heartbeat", list);
-            heartbeatList[monitorID] = list.reverse().map((row) => row.toPublicJSON());
+            heartbeatList[monitorID] = list.reverse().map((row) => row.toPublicJSON(stateById));
 
             const uptimeCalculator = await UptimeCalculator.getUptimeCalculator(monitorID);
             uptimeList[`${monitorID}_24`] = uptimeCalculator.get24Hour().uptime;

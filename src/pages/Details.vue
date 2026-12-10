@@ -158,11 +158,11 @@
                     <div class="col-md-4 text-center">
                         <span
                             class="badge rounded-pill"
-                            :class="'bg-' + status.color"
-                            style="font-size: 30px"
+                            :class="statusCustom ? '' : 'bg-' + status.color"
+                            :style="{ fontSize: '30px', ...(statusCustom ? { backgroundColor: statusCustom.color } : {}) }"
                             data-testid="monitor-status"
                         >
-                            {{ status.text }}
+                            {{ statusText }}
                         </span>
                     </div>
                 </div>
@@ -358,7 +358,7 @@
                     </thead>
                     <tbody>
                         <tr v-for="(beat, index) in displayedRecords" :key="index" style="padding: 10px">
-                            <td><Status :status="beat.status" /></td>
+                            <td><Status :status="beat.status" :beat="beat" /></td>
                             <td :class="{ 'border-0': !beat.msg }">
                                 <Datetime :value="beat.time" />
                             </td>
@@ -451,6 +451,7 @@ const PingChart = defineAsyncComponent(() => import("../components/PingChart.vue
 import Tag from "../components/Tag.vue";
 import CertificateInfo from "../components/CertificateInfo.vue";
 import { getMonitorRelativeURL } from "../util.ts";
+import { beatCustomDisplay } from "../custom-state";
 import { URL } from "whatwg-url";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
@@ -554,6 +555,23 @@ export default {
             }
 
             return this.$t("notAvailableShort");
+        },
+
+        /**
+         * Status text, followed by the custom state label and metric value when the last beat has one
+         * @returns {string} Badge text
+         */
+        statusText() {
+            const custom = this.statusCustom;
+            if (!custom) {
+                return this.status.text;
+            }
+            const state = custom.valueText ? `${custom.label} ${custom.valueText}` : custom.label;
+            return `${this.status.text} · ${state}`;
+        },
+
+        statusCustom() {
+            return beatCustomDisplay(this.$root.lastHeartbeatList[this.monitor.id], this.$root.customStateMap);
         },
 
         status() {

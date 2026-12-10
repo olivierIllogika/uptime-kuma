@@ -1,8 +1,12 @@
 <template>
-    <span class="badge rounded-pill" :class="'bg-' + color">{{ text }}</span>
+    <span class="badge rounded-pill" :class="custom ? '' : 'bg-' + color" :style="customStyle" :title="text">
+        {{ displayText }}
+    </span>
 </template>
 
 <script>
+import { beatCustomDisplay } from "../custom-state";
+
 export default {
     props: {
         /** Current status of monitor */
@@ -10,9 +14,30 @@ export default {
             type: Number,
             default: 0,
         },
+        /** Heartbeat carrying an optional custom state (label and color override) */
+        beat: {
+            type: Object,
+            default: null,
+        },
     },
 
     computed: {
+        custom() {
+            return this.beat ? beatCustomDisplay(this.beat, this.$root.customStateMap) : null;
+        },
+
+        customStyle() {
+            return this.custom ? { backgroundColor: this.custom.color, color: "#fff" } : null;
+        },
+
+        displayText() {
+            if (!this.custom) {
+                return this.text;
+            }
+            const state = this.custom.valueText ? `${this.custom.label} ${this.custom.valueText}` : this.custom.label;
+            return `${this.text} · ${state}`;
+        },
+
         color() {
             if (this.status === 0) {
                 return "danger";
