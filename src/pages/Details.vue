@@ -451,7 +451,7 @@ const PingChart = defineAsyncComponent(() => import("../components/PingChart.vue
 import Tag from "../components/Tag.vue";
 import CertificateInfo from "../components/CertificateInfo.vue";
 import { getMonitorRelativeURL } from "../util.ts";
-import { beatCustomDisplay } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state.ts";
 import { URL } from "whatwg-url";
 import DOMPurify from "dompurify";
 import { marked } from "marked";

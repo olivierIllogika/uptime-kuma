@@ -27,7 +27,7 @@
 
 <script>
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
-import { beatCustomDisplay } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state.ts";
 
 export default {
     name: "Tooltip",

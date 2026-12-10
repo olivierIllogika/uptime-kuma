@@ -41,7 +41,7 @@
 <script>
 import dayjs from "dayjs";
 import { DOWN, UP, PENDING, MAINTENANCE } from "../util.ts";
-import { beatCustomDisplay } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state.ts";
 import Tooltip from "./Tooltip.vue";
 
 export default {

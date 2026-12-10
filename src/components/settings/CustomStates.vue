@@ -205,7 +205,7 @@
 <script>
 import { Modal } from "bootstrap";
 import Confirm from "../Confirm.vue";
-import { MAX_THRESHOLDS } from "../../custom-state";
+import { MAX_THRESHOLDS } from "../../custom-state.ts";
 import { DOWN, UP } from "../../util.ts";
 
 /**

@@ -4,7 +4,7 @@
 
 <script>
 import { DOWN, MAINTENANCE, PENDING, UP } from "../util.ts";
-import { beatCustomDisplay } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state.ts";
 
 export default {
     props: {

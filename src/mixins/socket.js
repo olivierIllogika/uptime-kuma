@@ -46,6 +46,8 @@ export default {
             maintenanceList: {},
             apiKeyList: {},
             heartbeatList: {},
+            customStateList: [],
+            customStatesLoaded: false,
             avgPingList: {},
             uptimeList: {},
             tlsInfoList: {},
@@ -147,6 +149,10 @@ export default {
             socket.on("monitorList", (data) => {
                 this.assignMonitorUrlParser(data);
                 this.monitorList = data;
+
+                if (!this.customStatesLoaded) {
+                    this.loadCustomStates();
+                }
             });
 
             socket.on("updateMonitorIntoList", (data) => {
@@ -521,6 +527,19 @@ export default {
         },
 
         /**
+         * Load the custom state definitions used to render heartbeats
+         * @returns {void}
+         */
+        loadCustomStates() {
+            socket.emit("getCustomStates", (res) => {
+                if (res.ok) {
+                    this.customStateList = res.customStates;
+                    this.customStatesLoaded = true;
+                }
+            });
+        },
+
+        /**
          * Get list of monitors
          * @param {socketCB} callback Callback for socket response
          * @returns {void}
@@ -666,6 +685,8 @@ export default {
         clearData() {
             console.log("reset heartbeat list");
             this.heartbeatList = {};
+            this.customStateList = [];
+            this.customStatesLoaded = false;
         },
 
         /**
@@ -733,6 +754,18 @@ export default {
     },
 
     computed: {
+        /**
+         * Custom state definitions keyed by id
+         * @returns {Record<number, object>} Map of id to state
+         */
+        customStateMap() {
+            const map = {};
+            for (const state of this.customStateList) {
+                map[state.id] = state;
+            }
+            return map;
+        },
+
         usernameFirstChar() {
             if (typeof this.username == "string" && this.username.length >= 1) {
                 return this.username.charAt(0).toUpperCase();

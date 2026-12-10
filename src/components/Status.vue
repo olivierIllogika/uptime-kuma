@@ -5,7 +5,7 @@
 </template>
 
 <script>
-import { beatCustomDisplay } from "../custom-state";
+import { beatCustomDisplay } from "../custom-state.ts";
 
 export default {
     props: {
