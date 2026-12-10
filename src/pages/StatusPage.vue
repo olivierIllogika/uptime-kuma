@@ -571,9 +571,13 @@
 
                 <p v-if="config.showPoweredBy" data-testid="powered-by">
                     {{ $t("Powered by") }}
-                    <a target="_blank" rel="noopener noreferrer" href="https://github.com/louislam/uptime-kuma">
-                        {{ $t("Uptime Kuma") }}
+                    <a target="_blank" rel="noopener noreferrer" :href="poweredBy.href">
+                        {{ poweredBy.text }}
                     </a>
+                </p>
+
+                <p v-if="$root.buildInfo" class="build-info text-muted small" data-testid="build-info">
+                    {{ $t("customBuildIs", { label: $root.buildInfo.label }) }}
                 </p>
 
                 <div class="refresh-info mb-2">
@@ -844,6 +848,18 @@ export default {
             } else {
                 return "";
             }
+        },
+
+        /**
+         * Link of the "Powered by" line. A custom build points to its own repository.
+         * @returns {{text: string, href: string}} Link text and target
+         */
+        poweredBy() {
+            const repoUrl = this.$root.buildInfo?.repoUrl;
+            if (repoUrl) {
+                return { text: this.$t("Uptime Kuma (custom states)"), href: repoUrl };
+            }
+            return { text: this.$t("Uptime Kuma"), href: "https://github.com/louislam/uptime-kuma" };
         },
 
         footerHTML() {

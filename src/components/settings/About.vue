@@ -5,6 +5,11 @@
             <div class="fs-4 fw-bold">Uptime Kuma</div>
             <div>{{ $t("versionIs", { version: $root.info.version }) }}</div>
             <div class="frontend-version">{{ $t("frontendVersionIs", { version: $root.frontendVersion }) }}</div>
+            <div v-if="$root.buildInfo" class="custom-build mt-2" data-testid="custom-build">
+                <span class="badge bg-warning text-dark">{{ $t("Custom build") }}</span>
+                {{ $root.buildInfo.label }}
+                <div class="small text-muted">{{ $t("builtAt", { date: $root.datetime($root.buildInfo.builtAt) }) }}</div>
+            </div>
 
             <div v-if="!$root.isFrontendBackendVersionMatched" class="alert alert-warning mt-4" role="alert">
                 ⚠️ {{ $t("Frontend Version do not match backend version!") }}

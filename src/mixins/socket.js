@@ -876,6 +876,17 @@ export default {
         },
 
         /**
+         * Which branch and commit the frontend was built from (see ./config/vite.config.js)
+         * @returns {{branch: string, commit: string, dirty: boolean, builtAt: string, label: string}|null} Build info,
+         * or null when it is unknown
+         */
+        buildInfo() {
+            // eslint-disable-next-line no-undef
+            const info = typeof BUILD_INFO !== "undefined" ? BUILD_INFO : null;
+            return info && info.label ? info : null;
+        },
+
+        /**
          * Are both frontend and backend in the same version?
          * @returns {boolean} The frontend and backend match?
          */
